@@ -1,0 +1,14 @@
+# Backlog
+- [ ] T01 — Spike de coleta CLI e compatibilidade do tray XFCE. Aceite: matriz de campos reais/ausentes por fonte, comandos e versões documentados, prova de menu/clique/hover/ícone e limitações. Sem segredos em artefatos.
+- [ ] T02 — Setup workspace Tauri/Rust/React/pnpm e lint/test (dep. T01). Aceite: build local e checks passam.
+- [ ] T03 — Contratos e fixtures sanitizadas (T01). Aceite: validação de campos opcionais e testes.
+- [ ] T04 — Adapter CodexBar ou alternativa autorizada por fonte (T02,T03). Aceite: resultados normalizados e falhas isoladas.
+- [ ] T05 — Scheduler/cache/backoff (T04). Aceite: atualização sem sobreposição, último sucesso e estado stale.
+- [ ] T06 — Tray e menu/popup (T02,T01). Aceite: acesso aos dados no XFCE com fallback funcional.
+- [ ] T07 — UI Rosé Pine, barras, modos, reset (T05,T06). Aceite: N/D, usado/restante, acessibilidade e contagem local.
+- [ ] T08 — Configurações e atualização manual (T07). Aceite: preferências persistidas sem segredos.
+- [ ] T09 — Testes integrados e AppImage (T08). Aceite: smoke test XFCE e instruções reproduzíveis.
+- [ ] T10 — Investigar integrações web separadamente (T09). Aceite: fontes autorizadas, campos reais e compartilhamento documentado.
+- [ ] T11 — Implementar web viável (T10), sem bloquear CLI.
+- [ ] T12 — Notificações, autostart, temas; distribuição DEB/AUR e testes em outros desktops.
+- [ ] T13 — Histórico SQLite, múltiplas contas, outros provedores, Windows/macOS.
