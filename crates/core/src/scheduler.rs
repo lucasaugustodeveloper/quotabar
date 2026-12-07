@@ -5,7 +5,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use serde::Serialize;
-use tokio::sync::watch;
+use tokio::sync::{watch, Notify};
 
 use crate::codex::CodexAdapter;
 use crate::{ProviderUsage, UsageStatus};
@@ -76,6 +76,9 @@ struct State {
     last_failure: Option<ProviderUsage>,
     consecutive_failures: u32,
     next_due: Instant,
+    refresh_interval: Duration,
+    stale_after: Duration,
+    enabled: bool,
 }
 
 pub struct Scheduler {
@@ -84,6 +87,7 @@ pub struct Scheduler {
     config: SchedulerConfig,
     in_flight: AtomicBool,
     state: Mutex<State>,
+    changed: Notify,
 }
 
 struct FlightGuard<'a>(&'a AtomicBool);
@@ -117,8 +121,37 @@ impl Scheduler {
                 last_failure: None,
                 consecutive_failures: 0,
                 next_due: now,
+                refresh_interval: config.refresh_interval,
+                stale_after: config.stale_after,
+                enabled: true,
             }),
+            changed: Notify::new(),
         }
+    }
+
+    pub fn set_refresh_interval(&self, interval: Duration) {
+        assert!(!interval.is_zero());
+        let mut state = self.state.lock().unwrap();
+        state.refresh_interval = interval;
+        state.stale_after = interval;
+        if let Some(at) = state
+            .last_success_at
+            .filter(|_| state.consecutive_failures == 0)
+        {
+            state.next_due = at + interval;
+        }
+        drop(state);
+        self.changed.notify_one();
+    }
+
+    pub fn set_enabled(&self, enabled: bool) {
+        let mut state = self.state.lock().unwrap();
+        if enabled && !state.enabled {
+            state.next_due = self.clock.now();
+        }
+        state.enabled = enabled;
+        drop(state);
+        self.changed.notify_one();
     }
 
     pub fn snapshot(&self) -> UsageSnapshot {
@@ -126,7 +159,7 @@ impl Scheduler {
         let state = self.state.lock().unwrap();
         let stale = state
             .last_success_at
-            .is_some_and(|at| now.saturating_duration_since(at) >= self.config.stale_after);
+            .is_some_and(|at| now.saturating_duration_since(at) >= state.stale_after);
         let mut usage = state
             .last_success
             .clone()
@@ -164,7 +197,11 @@ impl Scheduler {
             return RefreshOutcome::InFlight;
         }
         let _guard = FlightGuard(&self.in_flight);
-        if !force && self.clock.now() < self.next_due() {
+        let allowed = {
+            let state = self.state.lock().unwrap();
+            state.enabled && (force || self.clock.now() >= state.next_due)
+        };
+        if !allowed {
             return RefreshOutcome::NotDue;
         }
 
@@ -176,7 +213,7 @@ impl Scheduler {
             state.last_success_at = Some(now);
             state.last_failure = None;
             state.consecutive_failures = 0;
-            state.next_due = now + self.config.refresh_interval;
+            state.next_due = now + state.refresh_interval;
         } else {
             state.last_failure = Some(result);
             state.consecutive_failures = state.consecutive_failures.saturating_add(1);
@@ -206,7 +243,15 @@ impl Scheduler {
             if *shutdown.borrow() {
                 break;
             }
-            let delay = self.next_due().saturating_duration_since(self.clock.now());
+            let notified = self.changed.notified();
+            let delay = {
+                let state = self.state.lock().unwrap();
+                if state.enabled {
+                    state.next_due.saturating_duration_since(self.clock.now())
+                } else {
+                    Duration::from_secs(86400)
+                }
+            };
             tokio::select! {
                 _ = tokio::time::sleep(delay) => {
                     if self.refresh_due().await == RefreshOutcome::InFlight {
@@ -216,6 +261,7 @@ impl Scheduler {
                 changed = shutdown.changed() => {
                     if changed.is_err() || *shutdown.borrow() { break; }
                 }
+                _ = notified => {}
             }
         }
     }

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { providerUsageSchema, type ProviderUsage } from "@quotabar/contracts";
 import { QuotaWindow } from "./QuotaWindow";
+import { parsePreferences, type Preferences } from "./preferences";
 import "./style.css";
 
 type Snapshot = { usage: ProviderUsage | null; lastFailure: ProviderUsage | null; stale: boolean };
@@ -11,7 +12,9 @@ type Display = "used" | "remaining";
 type Provider = "codex" | "claude" | "gemini";
 declare global {
   interface Window {
-    __TAURI__?: { core: { invoke: <T>(command: string) => Promise<T> } };
+    __TAURI__?: {
+      core: { invoke: <T>(command: string, args?: Record<string, unknown>) => Promise<T> };
+    };
   }
 }
 
@@ -61,6 +64,12 @@ function App() {
   const [page, setPage] = useState<Page>("overview");
   const [source, setSource] = useState<Source>("all");
   const [display, setDisplay] = useState<Display>("used");
+  const [preferences, setPreferences] = useState<Preferences | null>(null);
+  const [draft, setDraft] = useState<Preferences | null>(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
     let active = true;
@@ -85,17 +94,78 @@ function App() {
       window.clearInterval(clock);
     };
   }, []);
+  useEffect(() => {
+    if (!window.__TAURI__) return;
+    let active = true;
+    void window.__TAURI__.core
+      .invoke("get_preferences")
+      .then((value) => {
+        const loaded = parsePreferences(value);
+        if (active) {
+          setPreferences(loaded);
+          setDraft(loaded);
+          setDisplay(loaded.display);
+        }
+      })
+      .catch(() => {
+        if (active) setActionError("Não foi possível carregar as configurações.");
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  async function savePreferences(next: Preferences) {
+    if (!window.__TAURI__) return;
+    setSaving(true);
+    setActionError(null);
+    try {
+      const saved = parsePreferences(
+        await window.__TAURI__.core.invoke("save_preferences", { preferences: next }),
+      );
+      setPreferences(saved);
+      setDraft(saved);
+      setDisplay(saved.display);
+      setSettingsOpen(false);
+    } catch {
+      setActionError("Não foi possível salvar as configurações.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function refresh() {
+    if (!window.__TAURI__) return;
+    setRefreshing(true);
+    setActionError(null);
+    try {
+      setSnapshot(parseSnapshot(await window.__TAURI__.core.invoke("refresh_usage")));
+    } catch {
+      setActionError("Não foi possível atualizar as cotas.");
+    } finally {
+      setRefreshing(false);
+    }
+  }
   const usage = snapshot?.usage;
-  const connected = usage && ["connected", "partial", "stale"].includes(usage.status) ? 1 : 0;
-  const measured =
-    usage?.windows.flatMap((item) => (item.usedPercent === null ? [] : [item.usedPercent])) ?? [];
+  const codexEnabled = preferences?.codexEnabled ?? true;
+  const connected =
+    codexEnabled && usage && ["connected", "partial", "stale"].includes(usage.status) ? 1 : 0;
+  const measured = codexEnabled
+    ? (usage?.windows.flatMap((item) => (item.usedPercent === null ? [] : [item.usedPercent])) ??
+      [])
+    : [];
   const greatest = measured.length ? Math.max(...measured) : null;
-  const resets =
-    usage?.windows.flatMap((item) => (item.resetsAt ? [Date.parse(item.resetsAt)] : [])) ?? [];
+  const resets = codexEnabled
+    ? (usage?.windows.flatMap((item) => (item.resetsAt ? [Date.parse(item.resetsAt)] : [])) ?? [])
+    : [];
   const nextReset = resets.filter((time) => time > now).sort((a, b) => a - b)[0];
-  const visible = providers.filter((provider) => page === "overview" || page === provider.id);
+  const visible = providers.filter(
+    (provider) =>
+      (page === "overview" || page === provider.id) &&
+      (preferences === null || preferences[`${provider.id}Enabled`]),
+  );
   return (
-    <main className="app-shell">
+    <main className={`app-shell${preferences?.compact ? " compact" : ""}`}>
       <header className="app-header">
         <div>
           <h1>QuotaBar</h1>
@@ -105,12 +175,91 @@ function App() {
           className="icon-button"
           type="button"
           aria-label="Configurações"
-          title="Configurações em uma próxima etapa"
-          disabled
+          title="Configurações"
+          aria-expanded={settingsOpen}
+          onClick={() => {
+            setDraft(preferences);
+            setSettingsOpen(!settingsOpen);
+          }}
         >
           ⚙
         </button>
       </header>
+      {settingsOpen && draft && (
+        <section className="settings-panel" aria-label="Configurações">
+          <h2>Configurações</h2>
+          <fieldset>
+            <legend>Provedores exibidos</legend>
+            <label>
+              <input
+                type="checkbox"
+                checked={draft.codexEnabled}
+                onChange={(event) => setDraft({ ...draft, codexEnabled: event.target.checked })}
+              />{" "}
+              Codex CLI
+            </label>
+            <label>
+              <input
+                type="checkbox"
+                checked={draft.claudeEnabled}
+                onChange={(event) => setDraft({ ...draft, claudeEnabled: event.target.checked })}
+              />{" "}
+              Claude Code (sem integração)
+            </label>
+            <label>
+              <input
+                type="checkbox"
+                checked={draft.geminiEnabled}
+                onChange={(event) => setDraft({ ...draft, geminiEnabled: event.target.checked })}
+              />{" "}
+              Gemini CLI (sem integração)
+            </label>
+          </fieldset>
+          <label>
+            Atualização automática (minutos)
+            <input
+              type="number"
+              min="1"
+              max="1440"
+              step="1"
+              value={draft.refreshMinutes}
+              onChange={(event) =>
+                setDraft({ ...draft, refreshMinutes: Number(event.target.value) })
+              }
+            />
+          </label>
+          <label>
+            <input
+              type="checkbox"
+              checked={draft.compact}
+              onChange={(event) => setDraft({ ...draft, compact: event.target.checked })}
+            />{" "}
+            Modo compacto
+          </label>
+          <div className="settings-actions">
+            <button type="button" onClick={() => setSettingsOpen(false)}>
+              Cancelar
+            </button>
+            <button
+              type="button"
+              disabled={
+                saving ||
+                !Number.isInteger(draft.refreshMinutes) ||
+                draft.refreshMinutes < 1 ||
+                draft.refreshMinutes > 1440
+              }
+              onClick={() => void savePreferences(draft)}
+            >
+              {saving ? "Salvando…" : "Salvar"}
+            </button>
+          </div>
+        </section>
+      )}
+      {actionError && (
+        <p className="failure" role="alert">
+          {actionError}
+        </p>
+      )}
       <nav className="top-nav" aria-label="Seções">
         {(
           [
@@ -182,7 +331,10 @@ function App() {
                 type="button"
                 className={display === id ? "active" : ""}
                 aria-pressed={display === id}
-                onClick={() => setDisplay(id)}
+                onClick={() => {
+                  setDisplay(id);
+                  if (preferences) void savePreferences({ ...preferences, display: id });
+                }}
               >
                 {label}
               </button>
@@ -197,8 +349,9 @@ function App() {
       ) : null}
       {page !== "history" && source !== "web" && (
         <section className="providers" aria-label="Provedores">
+          {visible.length === 0 && <p className="notice">Nenhum provedor habilitado.</p>}
           {visible.map((provider) => {
-            const current = provider.id === "codex" ? usage : null;
+            const current = provider.id === "codex" && codexEnabled ? usage : null;
             return (
               <article className={`provider-card ${provider.id}`} key={provider.id}>
                 <div className="provider-identity">
@@ -249,13 +402,13 @@ function App() {
       <footer>
         <span>
           <i aria-hidden="true" />
-          {usage?.updatedAt
+          {codexEnabled && usage?.updatedAt
             ? `Atualizado há ${relative((now - Date.parse(usage.updatedAt)) / 1000)}`
             : "Sem atualização"}
           {snapshot?.stale ? " · Dados antigos" : ""} · Somente Codex CLI integrado
         </span>
-        <button type="button" disabled title="Atualização manual em uma próxima etapa">
-          Atualizar agora
+        <button type="button" disabled={refreshing || !codexEnabled} onClick={() => void refresh()}>
+          {refreshing ? "Atualizando…" : "Atualizar agora"}
         </button>
       </footer>
     </main>

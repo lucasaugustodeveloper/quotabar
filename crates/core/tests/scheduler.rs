@@ -249,3 +249,41 @@ async fn driver_refreshes_periodically_until_shutdown() {
     driver.await.unwrap();
     assert!(calls.load(Ordering::SeqCst) >= 2);
 }
+
+#[tokio::test]
+async fn manual_refresh_ignores_schedule_and_retains_last_success_on_failure() {
+    let collector = FakeCollector::new(vec![fixture("success"), fixture("error")]);
+    let scheduler = Scheduler::new(collector.clone(), TestClock::new(), config());
+    assert_eq!(scheduler.refresh_due().await, RefreshOutcome::Refreshed);
+    assert_eq!(scheduler.refresh_now().await, RefreshOutcome::Refreshed);
+    assert_eq!(collector.0.calls.load(Ordering::SeqCst), 2);
+    assert_eq!(
+        scheduler.snapshot().usage.unwrap().windows,
+        fixture("success").windows
+    );
+    assert_eq!(
+        scheduler.snapshot().last_failure.unwrap().status,
+        UsageStatus::Error
+    );
+}
+
+#[tokio::test]
+async fn settings_change_interval_and_disable_collection() {
+    let clock = TestClock::new();
+    let collector = FakeCollector::new(vec![fixture("success"), fixture("success")]);
+    let scheduler = Scheduler::new(collector.clone(), clock.clone(), config());
+    assert_eq!(scheduler.refresh_due().await, RefreshOutcome::Refreshed);
+    scheduler.set_refresh_interval(Duration::from_secs(60));
+    clock.advance(Duration::from_secs(59));
+    assert_eq!(scheduler.refresh_due().await, RefreshOutcome::NotDue);
+    clock.advance(Duration::from_secs(1));
+    assert_eq!(scheduler.refresh_due().await, RefreshOutcome::Refreshed);
+    scheduler.set_enabled(false);
+    assert_eq!(scheduler.refresh_now().await, RefreshOutcome::NotDue);
+    assert_eq!(collector.0.calls.load(Ordering::SeqCst), 2);
+    scheduler.set_enabled(true);
+    assert_eq!(
+        scheduler.snapshot().usage.unwrap().status,
+        UsageStatus::Connected
+    );
+}

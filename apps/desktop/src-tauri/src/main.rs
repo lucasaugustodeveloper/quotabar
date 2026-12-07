@@ -1,4 +1,5 @@
 use std::sync::Arc;
+use std::time::Duration;
 
 use quotabar_core::{
     codex::CodexAdapter,
@@ -11,6 +12,9 @@ use tauri::{
 };
 
 mod presentation;
+mod settings;
+
+use settings::{Preferences, SettingsStore};
 
 #[cfg(target_os = "linux")]
 fn should_disable_dmabuf(nvidia_driver_present: bool, renderer_override_present: bool) -> bool {
@@ -38,18 +42,61 @@ fn get_usage_snapshot(scheduler: tauri::State<'_, Arc<Scheduler>>) -> UsageSnaps
     scheduler.snapshot()
 }
 
+#[tauri::command]
+fn get_preferences(store: tauri::State<'_, Arc<SettingsStore>>) -> Preferences {
+    store.get()
+}
+
+#[tauri::command]
+fn save_preferences(
+    preferences: Preferences,
+    store: tauri::State<'_, Arc<SettingsStore>>,
+    scheduler: tauri::State<'_, Arc<Scheduler>>,
+) -> Result<Preferences, &'static str> {
+    store.save(preferences.clone())?;
+    scheduler.set_refresh_interval(Duration::from_secs(
+        u64::from(preferences.refresh_minutes) * 60,
+    ));
+    scheduler.set_enabled(preferences.codex_enabled);
+    Ok(preferences)
+}
+
+#[tauri::command]
+async fn refresh_usage(
+    scheduler: tauri::State<'_, Arc<Scheduler>>,
+) -> Result<UsageSnapshot, &'static str> {
+    scheduler.refresh_now().await;
+    Ok(scheduler.snapshot())
+}
+
 fn main() {
     #[cfg(target_os = "linux")]
     configure_webkit_renderer();
 
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![get_usage_snapshot])
+        .invoke_handler(tauri::generate_handler![
+            get_usage_snapshot,
+            get_preferences,
+            save_preferences,
+            refresh_usage
+        ])
         .setup(|app| {
+            let path = app.path().app_config_dir()?.join("preferences.json");
+            let settings = Arc::new(SettingsStore::load(path)?);
+            let preferences = settings.get();
             let scheduler = Arc::new(Scheduler::new(
                 CodexAdapter::default(),
                 SystemClock,
-                SchedulerConfig::default(),
+                SchedulerConfig {
+                    refresh_interval: Duration::from_secs(
+                        u64::from(preferences.refresh_minutes) * 60,
+                    ),
+                    stale_after: Duration::from_secs(u64::from(preferences.refresh_minutes) * 60),
+                    ..SchedulerConfig::default()
+                },
             ));
+            scheduler.set_enabled(preferences.codex_enabled);
+            app.manage(Arc::clone(&settings));
             app.manage(Arc::clone(&scheduler));
             let (shutdown, receiver) = tokio::sync::watch::channel(false);
             app.manage(shutdown);
@@ -83,11 +130,16 @@ fn main() {
                 .build(app)?;
 
             let summary_scheduler = Arc::clone(&scheduler);
+            let summary_settings = Arc::clone(&settings);
             tauri::async_runtime::spawn(async move {
                 let mut interval = tokio::time::interval(std::time::Duration::from_secs(3));
                 loop {
                     interval.tick().await;
-                    let label = presentation::tray_summary(&summary_scheduler.snapshot());
+                    let label = if summary_settings.get().codex_enabled {
+                        presentation::tray_summary(&summary_scheduler.snapshot())
+                    } else {
+                        "Codex: desabilitado".into()
+                    };
                     let _ = summary.set_text(&label);
                     let _ = tray.set_tooltip(Some(&format!("QuotaBar — {label}")));
                 }

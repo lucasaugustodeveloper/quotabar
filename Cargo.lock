@@ -2637,6 +2637,8 @@ name = "quotabar-desktop"
 version = "0.1.0"
 dependencies = [
  "quotabar-core",
+ "serde",
+ "serde_json",
  "tauri",
  "tauri-build",
  "tokio",
