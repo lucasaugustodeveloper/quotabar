@@ -1,8 +1,30 @@
+use std::sync::Arc;
+
+use quotabar_core::{
+    codex::CodexAdapter,
+    scheduler::{Scheduler, SchedulerConfig, SystemClock, UsageSnapshot},
+};
 use tauri::{
     menu::{Menu, MenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
     Manager,
 };
+
+mod presentation;
+
+#[cfg(target_os = "linux")]
+fn should_disable_dmabuf(nvidia_driver_present: bool, renderer_override_present: bool) -> bool {
+    nvidia_driver_present && !renderer_override_present
+}
+
+#[cfg(target_os = "linux")]
+fn configure_webkit_renderer() {
+    let nvidia_driver_present = std::path::Path::new("/proc/driver/nvidia/version").exists();
+    let renderer_override_present = std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_some();
+    if should_disable_dmabuf(nvidia_driver_present, renderer_override_present) {
+        std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
+    }
+}
 
 fn show_window(app: &tauri::AppHandle) {
     if let Some(window) = app.get_webview_window("main") {
@@ -11,14 +33,35 @@ fn show_window(app: &tauri::AppHandle) {
     }
 }
 
-fn main() {
-    tauri::Builder::default()
-        .setup(|app| {
-            let open = MenuItem::with_id(app, "open", "Abrir QuotaBar", true, None::<&str>)?;
-            let quit = MenuItem::with_id(app, "quit", "Sair", true, None::<&str>)?;
-            let menu = Menu::with_items(app, &[&open, &quit])?;
+#[tauri::command]
+fn get_usage_snapshot(scheduler: tauri::State<'_, Arc<Scheduler>>) -> UsageSnapshot {
+    scheduler.snapshot()
+}
 
-            TrayIconBuilder::with_id("quotabar")
+fn main() {
+    #[cfg(target_os = "linux")]
+    configure_webkit_renderer();
+
+    tauri::Builder::default()
+        .invoke_handler(tauri::generate_handler![get_usage_snapshot])
+        .setup(|app| {
+            let scheduler = Arc::new(Scheduler::new(
+                CodexAdapter::default(),
+                SystemClock,
+                SchedulerConfig::default(),
+            ));
+            app.manage(Arc::clone(&scheduler));
+            let (shutdown, receiver) = tokio::sync::watch::channel(false);
+            app.manage(shutdown);
+            let driver = Arc::clone(&scheduler);
+            tauri::async_runtime::spawn(async move { driver.run(receiver).await });
+
+            let open = MenuItem::with_id(app, "open", "Abrir QuotaBar", true, None::<&str>)?;
+            let summary = MenuItem::with_id(app, "summary", "Codex: N/D", false, None::<&str>)?;
+            let quit = MenuItem::with_id(app, "quit", "Sair", true, None::<&str>)?;
+            let menu = Menu::with_items(app, &[&open, &summary, &quit])?;
+
+            let tray = TrayIconBuilder::with_id("quotabar")
                 .icon(tauri::include_image!("icons/icon.png"))
                 .tooltip("QuotaBar")
                 .menu(&menu)
@@ -39,8 +82,41 @@ fn main() {
                 })
                 .build(app)?;
 
+            let summary_scheduler = Arc::clone(&scheduler);
+            tauri::async_runtime::spawn(async move {
+                let mut interval = tokio::time::interval(std::time::Duration::from_secs(3));
+                loop {
+                    interval.tick().await;
+                    let label = presentation::tray_summary(&summary_scheduler.snapshot());
+                    let _ = summary.set_text(&label);
+                    let _ = tray.set_tooltip(Some(&format!("QuotaBar — {label}")));
+                }
+            });
+
+            if let Some(window) = app.get_webview_window("main") {
+                window.hide()?;
+            }
+
             Ok(())
+        })
+        .on_window_event(|window, event| {
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                api.prevent_close();
+                let _ = window.hide();
+            }
         })
         .run(tauri::generate_context!())
         .expect("failed to run QuotaBar");
+}
+
+#[cfg(all(test, target_os = "linux"))]
+mod tests {
+    use super::should_disable_dmabuf;
+
+    #[test]
+    fn webkit_workaround_only_applies_to_nvidia_without_user_override() {
+        assert!(should_disable_dmabuf(true, false));
+        assert!(!should_disable_dmabuf(false, false));
+        assert!(!should_disable_dmabuf(true, true));
+    }
 }

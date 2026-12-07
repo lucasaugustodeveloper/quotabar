@@ -4,6 +4,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
+use serde::Serialize;
 use tokio::sync::watch;
 
 use crate::codex::CodexAdapter;
@@ -61,7 +62,8 @@ pub enum RefreshOutcome {
     InFlight,
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct UsageSnapshot {
     pub usage: Option<ProviderUsage>,
     pub last_failure: Option<ProviderUsage>,

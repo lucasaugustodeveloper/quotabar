@@ -2,7 +2,7 @@
 Monitor local de cotas de IA para a bandeja do sistema. Linux/XFCE primeiro, arquitetura portátil. CLI primeiro (Codex, Claude Code, Gemini CLI); web opcional.
 
 ## Estado
-T01–T05 concluídas no escopo Codex. O workspace contém um app Tauri mínimo, um core Rust independente, contratos TypeScript/Rust, um adapter Codex validado em consulta real sanitizada e scheduler/cache testados com coletor e relógio controlados. O core ainda não está conectado ao app; a bandeja integrada (T06) é a próxima tarefa. Consulte [docs/TASKS.md](docs/TASKS.md), [docs/T01-SPIKE.md](docs/T01-SPIKE.md), [ADR-003](docs/decisions/ADR-003.md) e [ADR-004](docs/decisions/ADR-004.md).
+T01–T06 concluídas no escopo Codex. O workspace contém um app Tauri, um core Rust independente, contratos TypeScript/Rust, um adapter Codex validado em consulta real sanitizada e scheduler/cache testados com coletor e relógio controlados. O scheduler alimenta o menu e um popup básico, validados no XFCE/X11. A UI completa é a próxima tarefa (T07). Consulte [docs/TASKS.md](docs/TASKS.md), [docs/T01-SPIKE.md](docs/T01-SPIKE.md), [ADR-003](docs/decisions/ADR-003.md), [ADR-004](docs/decisions/ADR-004.md) e [ADR-005](docs/decisions/ADR-005.md).
 
 ## Desenvolvimento local
 Requer Rust estável, Cargo, Node.js LTS, pnpm 11 e as [dependências nativas do Tauri 2 no Linux](https://v2.tauri.app/start/prerequisites/). Neste host, GTK 3, WebKit2GTK 4.1 e Ayatana AppIndicator foram encontrados via `pkg-config`. Não instale dependências globais automaticamente.

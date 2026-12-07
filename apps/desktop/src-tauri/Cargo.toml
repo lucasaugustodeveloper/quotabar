@@ -2,6 +2,7 @@
 name = "quotabar-desktop"
 version = "0.1.0"
 edition = "2021"
+default-run = "quotabar-desktop"
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
@@ -12,6 +13,7 @@ tray-spike = []
 [dependencies]
 quotabar-core = { path = "../../../crates/core" }
 tauri = { version = "2", features = ["tray-icon", "linux-ksni"] }
+tokio = { version = "1", features = ["time", "sync"] }
 
 [[bin]]
 name = "quotabar-desktop"

@@ -6,8 +6,8 @@
     "test": "pnpm --filter @quotabar/contracts test",
     "typecheck": "pnpm -r typecheck",
     "lint": "oxlint .",
-    "format:check": "oxfmt --check apps packages tests package.json",
-    "format": "oxfmt apps packages tests package.json"
+    "format:check": "oxfmt --check apps packages tests package.json '!apps/desktop/dist/**' '!apps/desktop/src-tauri/gen/**'",
+    "format": "oxfmt apps packages tests package.json '!apps/desktop/dist/**' '!apps/desktop/src-tauri/gen/**'"
   },
   "devDependencies": {
     "oxfmt": "^0.31.0",

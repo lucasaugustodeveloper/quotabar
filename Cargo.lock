@@ -2639,6 +2639,7 @@ dependencies = [
  "quotabar-core",
  "tauri",
  "tauri-build",
+ "tokio",
 ]
 
 [[package]]

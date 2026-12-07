@@ -20,8 +20,9 @@
 - [x] T05 — Scheduler/cache/backoff (T04). Aceite: atualização sem sobreposição, último sucesso e estado stale.
   - Core Rust com atualização automática e manual, relógio/coletor injetáveis, retry exponencial com jitter e cache do último sucesso separado da falha. Snapshot sinaliza `stale` após 5 minutos sem sucesso; detalhes em [ADR-004.md](decisions/ADR-004.md).
   - Testes cobrem concorrência, cancelamento, intervalos, backoff, retenção do sucesso, stale e driver periódico. Cargo test, Clippy e cargo fmt passaram em 2026-12-07. Ligação ao app Tauri pertence à T06.
-- [ ] T06 — Tray e menu/popup (T02,T01). Aceite: acesso aos dados no XFCE com fallback funcional.
-  - [x] Ícone fornecido pelo usuário integrado ao app principal, com menu Abrir/Sair e clique esquerdo para abrir a janela. `cargo build`, `cargo clippy` e `cargo fmt` passaram; o item apareceu no registro `StatusNotifierWatcher` do XFCE em 2026-12-07. Ligação dos dados do core e popup ainda pendentes.
+- [x] T06 — Tray e menu/popup (T02,T01). Aceite: acesso aos dados no XFCE com fallback funcional.
+  - [x] Ícone fornecido pelo usuário integrado ao app principal, com menu Abrir/Sair e clique esquerdo para abrir a janela. `cargo build`, `cargo clippy` e `cargo fmt` passaram; o item apareceu no registro `StatusNotifierWatcher` do XFCE em 2026-12-07.
+  - Scheduler Codex conectado ao Tauri; comando IPC de leitura, resumo de cota no menu/tooltip e popup básico com janelas, estados e N/D. No XFCE/X11, clique esquerdo, menu Abrir, dados no popup e ocultação ao fechar foram validados em 2026-12-07. Janela vazia por falha GBM foi resolvida com mitigação condicional para NVIDIA. Testes Cargo e Vitest, typecheck, lint, build, Clippy e formatação passaram; detalhes em [ADR-005.md](decisions/ADR-005.md).
 - [ ] T07 — UI Rosé Pine, barras, modos, reset (T05,T06). Aceite: N/D, usado/restante, acessibilidade e contagem local.
 - [ ] T08 — Configurações e atualização manual (T07). Aceite: preferências persistidas sem segredos.
 - [ ] T09 — Testes integrados e AppImage (T08). Aceite: smoke test XFCE e instruções reproduzíveis.
