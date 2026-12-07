@@ -172,3 +172,82 @@ mod tests {
         assert!(!should_disable_dmabuf(true, true));
     }
 }
+
+#[cfg(test)]
+mod integration_tests {
+    use std::future::Future;
+    use std::pin::Pin;
+    use std::sync::{Arc, Mutex};
+    use std::time::{Duration, Instant};
+
+    use chrono::{TimeZone, Utc};
+    use quotabar_core::codex::normalize_rate_limits;
+    use quotabar_core::scheduler::{Clock, Scheduler, SchedulerConfig, UsageCollector};
+    use quotabar_core::{ProviderUsage, UsageStatus};
+    use serde_json::json;
+
+    use super::presentation::tray_summary;
+
+    #[derive(Clone)]
+    struct TestClock(Arc<Mutex<Instant>>);
+
+    impl Clock for TestClock {
+        fn now(&self) -> Instant {
+            *self.0.lock().unwrap()
+        }
+    }
+
+    struct Responses(Mutex<Vec<ProviderUsage>>);
+
+    impl UsageCollector for Responses {
+        fn collect(&self) -> Pin<Box<dyn Future<Output = ProviderUsage> + Send + '_>> {
+            Box::pin(async { self.0.lock().unwrap().remove(0) })
+        }
+    }
+
+    #[tokio::test]
+    async fn normalized_collection_flows_through_cache_tray_and_ipc_snapshot() {
+        let usage = normalize_rate_limits(
+            &json!({"rateLimits": {"primary": {"usedPercent": 42, "windowDurationMins": 300, "resetsAt": 1767243600}}}),
+            Utc.with_ymd_and_hms(2026, 1, 1, 0, 0, 0).unwrap(),
+        )
+        .unwrap();
+        let mut failure = usage.clone();
+        failure.status = UsageStatus::Error;
+        failure.windows.clear();
+        let clock = TestClock(Arc::new(Mutex::new(Instant::now())));
+        let scheduler = Scheduler::new(
+            Responses(Mutex::new(vec![usage, failure])),
+            clock.clone(),
+            SchedulerConfig {
+                jitter: 0.0,
+                ..SchedulerConfig::default()
+            },
+        );
+
+        scheduler.refresh_now().await;
+        let current = scheduler.snapshot();
+        assert_eq!(tray_summary(&current), "Codex: 58% restante");
+        let ipc = serde_json::to_value(&current).unwrap();
+        assert_eq!(ipc["usage"]["windows"][0]["remainingPercent"], 58.0);
+        assert_eq!(
+            ipc["usage"]["windows"][0]["resetsAt"],
+            "2026-01-01T05:00:00Z"
+        );
+
+        scheduler.refresh_now().await;
+        *clock.0.lock().unwrap() += Duration::from_secs(300);
+        let stale = scheduler.snapshot();
+        assert!(stale.stale);
+        assert_eq!(stale.usage.as_ref().unwrap().status, UsageStatus::Stale);
+        assert_eq!(
+            stale.last_failure.as_ref().unwrap().status,
+            UsageStatus::Error
+        );
+        assert_eq!(tray_summary(&stale), "Codex: 58% restante (antigo)");
+        assert_eq!(
+            serde_json::to_value(stale).unwrap()["usage"]["windows"][0]["remainingPercent"],
+            58.0
+        );
+    }
+}

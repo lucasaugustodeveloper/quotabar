@@ -31,7 +31,9 @@
 - [x] T08 — Configurações e atualização manual (T07). Aceite: preferências persistidas sem segredos.
   - Preferências locais validadas e persistidas para provedores exibidos, usado/restante, modo compacto e intervalo de atualização. O Codex desabilitado deixa de ser coletado; Claude e Gemini permanecem identificados como sem integração. Decisão em [ADR-006.md](decisions/ADR-006.md).
   - Atualização manual ligada ao scheduler, sem sobreposição e com último sucesso preservado após falha. Testes Rust/Vitest, typecheck, lint, build, Clippy e formatação passaram em 2026-12-07. Smoke test no XFCE pertence à T09.
-- [ ] T09 — Testes integrados e AppImage (T08). Aceite: smoke test XFCE e instruções reproduzíveis.
+- [x] T09 — Testes integrados e AppImage (T08). Aceite: smoke test XFCE e instruções reproduzíveis.
+  - Teste integrado cobre normalização Codex, scheduler/cache, resumo da bandeja e snapshot IPC; testes Rust e TypeScript, build, lint, Clippy e formatação passaram em 2026-12-07.
+  - AppImage x86_64 gerado e testado no XFCE/X11: ícone, abertura e fechamento do painel, usado/restante, atualização manual, persistência do modo compacto após reinício e saída pelo menu. Procedimento e limites de compatibilidade em [T09-APPIMAGE.md](T09-APPIMAGE.md).
 - [ ] T10 — Investigar integrações web separadamente (T09). Aceite: fontes autorizadas, campos reais e compartilhamento documentado.
 - [ ] T11 — Implementar web viável (T10), sem bloquear CLI.
 - [ ] T12 — Notificações, autostart, temas; distribuição DEB/AUR e testes em outros desktops.
