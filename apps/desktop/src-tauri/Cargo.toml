@@ -7,11 +7,11 @@ edition = "2021"
 tauri-build = { version = "2", features = [] }
 
 [features]
-tray-spike = ["tauri/tray-icon", "tauri/linux-ksni"]
+tray-spike = []
 
 [dependencies]
 quotabar-core = { path = "../../../crates/core" }
-tauri = { version = "2", features = [] }
+tauri = { version = "2", features = ["tray-icon", "linux-ksni"] }
 
 [[bin]]
 name = "quotabar-desktop"
