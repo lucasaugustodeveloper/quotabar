@@ -13,7 +13,10 @@
   - Iniciado com T01 ainda parcialmente aberto por solicitação explícita do usuário; a validação da bandeja continua em T01.
 - [x] T03 — Contratos e fixtures sanitizadas (T01). Aceite: validação de campos opcionais e testes.
   - Escopo inicial somente Codex CLI. Contratos Rust/TypeScript validam percentuais, períodos, timestamps UTC e dados ausentes; fixtures de exemplo cobrem sucesso, parcial, erro, indisponível e stale. Testes Rust e Vitest passaram em 2026-12-07.
-- [ ] T04 — Adapter CodexBar ou alternativa autorizada por fonte (T02,T03). Aceite: resultados normalizados e falhas isoladas.
+- [x] T04 — Adapter CodexBar ou alternativa autorizada por fonte (T02,T03). Aceite: resultados normalizados e falhas isoladas.
+  - Escopo Codex CLI: adapter Rust independente de Tauri usa `codex app-server` e `account/rateLimits/read`, sem shell, com prazo de 15 s, limite de saída e erros sem detalhes privados. Janelas primária/secundária são normalizadas sem presumir período; campos ausentes permanecem `None`.
+  - Testes cobrem normalização, campos ausentes/inválidos, notificações, erro RPC, excesso de saída e executável ausente. Cargo test, Clippy, Vitest, typecheck, lint, formatação e build passaram em 2026-12-07.
+  - Sondagem real sanitizada retornou estado conectado e duas janelas no host fora do sandbox. Dentro do sandbox, o subprocesso Codex falhou por sistema de arquivos somente leitura (erro 30); nenhuma integração de Claude ou Gemini foi implementada.
 - [ ] T05 — Scheduler/cache/backoff (T04). Aceite: atualização sem sobreposição, último sucesso e estado stale.
 - [ ] T06 — Tray e menu/popup (T02,T01). Aceite: acesso aos dados no XFCE com fallback funcional.
 - [ ] T07 — UI Rosé Pine, barras, modos, reset (T05,T06). Aceite: N/D, usado/restante, acessibilidade e contagem local.
