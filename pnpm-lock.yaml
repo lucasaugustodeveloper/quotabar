@@ -45,6 +45,9 @@ importers:
       vite:
         specifier: ^7.0.0
         version: 7.3.8(@types/node@25.9.12)
+      vitest:
+        specifier: ^4.0.0
+        version: 4.1.12(@types/node@25.9.12)(vite@7.3.8(@types/node@25.9.12))
 
   packages/contracts:
     dependencies:

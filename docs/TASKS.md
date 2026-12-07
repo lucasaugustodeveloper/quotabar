@@ -27,6 +27,7 @@
   - Tela de abertura ajustada ao layout de referência, com resumo, abas, filtros, cards e barras. O Codex usa apenas o snapshot real; Claude, Gemini e Web mostram indisponibilidade sem dados ilustrativos.
   - Alternância usado/restante, estados N/D, rótulos acessíveis e contagem regressiva local a cada segundo implementados. Configurações e atualização manual permanecem na T08.
   - Typecheck, lint, Vitest, build e formatação passaram em 2026-12-07. Renderização sem IPC conferida em Chrome local a 1032×936; o app Tauri foi aberto no XFCE para revisão, sem registro visual dos dados reais.
+  - Testes de renderização da janela de cota adicionados em 2026-12-07 para usado/restante, N/D e contagem local. Após o horário de reset, a UI aguarda novos dados sem presumir renovação. Vitest, typecheck, lint, build e formatação passaram.
 - [ ] T08 — Configurações e atualização manual (T07). Aceite: preferências persistidas sem segredos.
 - [ ] T09 — Testes integrados e AppImage (T08). Aceite: smoke test XFCE e instruções reproduzíveis.
 - [ ] T10 — Investigar integrações web separadamente (T09). Aceite: fontes autorizadas, campos reais e compartilhamento documentado.
