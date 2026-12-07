@@ -1,0 +1,10 @@
+{
+  "provider": "codex",
+  "source": "cli",
+  "plan": null,
+  "account": null,
+  "status": "error",
+  "windows": [],
+  "updatedAt": null,
+  "error": "Consulta indisponível"
+}

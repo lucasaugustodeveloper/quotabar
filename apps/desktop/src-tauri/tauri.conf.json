@@ -1,0 +1,17 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "QuotaBar",
+  "version": "0.1.0",
+  "identifier": "dev.quotabar.desktop",
+  "build": {
+    "beforeDevCommand": "pnpm dev",
+    "devUrl": "http://localhost:5173",
+    "beforeBuildCommand": "pnpm build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [{ "title": "QuotaBar", "width": 420, "height": 600 }],
+    "security": { "csp": null }
+  },
+  "bundle": { "active": false }
+}

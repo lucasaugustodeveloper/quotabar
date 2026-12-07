@@ -1,0 +1,17 @@
+{
+  "name": "quotabar",
+  "private": true,
+  "scripts": {
+    "build": "pnpm --filter @quotabar/desktop build",
+    "test": "pnpm --filter @quotabar/contracts test",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "oxlint .",
+    "format:check": "oxfmt --check apps packages tests package.json",
+    "format": "oxfmt apps packages tests package.json"
+  },
+  "devDependencies": {
+    "oxfmt": "^0.31.0",
+    "oxlint": "^1.31.0"
+  },
+  "packageManager": "pnpm@11.13.1"
+}

@@ -1,6 +1,8 @@
 node_modules/
-target/
 dist/
+target/
+.vite/
+apps/desktop/src-tauri/gen/
 .env
 .env.*
 !.env.example

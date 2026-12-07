@@ -8,8 +8,11 @@
   - [ ] Testar criação e atualização do ícone, clique, hover, menu nativo e abertura de janela no XFCE.
   - [ ] Validar coleta real de Claude e Gemini onde houver instalação e sessão elegível; registrar indisponibilidade com teste reproduzível caso não haja.
   - [ ] Concluir recomendação de integração e fallback de interação com base nos testes pendentes.
-- [ ] T02 — Setup workspace Tauri/Rust/React/pnpm e lint/test (dep. T01). Aceite: build local e checks passam.
-- [ ] T03 — Contratos e fixtures sanitizadas (T01). Aceite: validação de campos opcionais e testes.
+- [x] T02 — Setup workspace Tauri/Rust/React/pnpm e lint/test (dep. T01). Aceite: build local e checks passam.
+  - Workspace Tauri 2, core Rust independente, React/TypeScript/Vite, pnpm e CI configurados. Build local, testes, typecheck, oxlint, oxfmt, cargo fmt e Clippy passaram em 2026-12-07.
+  - Iniciado com T01 ainda parcialmente aberto por solicitação explícita do usuário; a validação da bandeja continua em T01.
+- [x] T03 — Contratos e fixtures sanitizadas (T01). Aceite: validação de campos opcionais e testes.
+  - Escopo inicial somente Codex CLI. Contratos Rust/TypeScript validam percentuais, períodos, timestamps UTC e dados ausentes; fixtures de exemplo cobrem sucesso, parcial, erro, indisponível e stale. Testes Rust e Vitest passaram em 2026-12-07.
 - [ ] T04 — Adapter CodexBar ou alternativa autorizada por fonte (T02,T03). Aceite: resultados normalizados e falhas isoladas.
 - [ ] T05 — Scheduler/cache/backoff (T04). Aceite: atualização sem sobreposição, último sucesso e estado stale.
 - [ ] T06 — Tray e menu/popup (T02,T01). Aceite: acesso aos dados no XFCE com fallback funcional.

@@ -1,0 +1,33 @@
+{
+  "provider": "codex",
+  "source": "cli",
+  "plan": null,
+  "account": null,
+  "status": "partial",
+  "windows": [
+    {
+      "id": "primary",
+      "label": "Primary",
+      "period": "session",
+      "durationSeconds": 18000,
+      "usedPercent": 42,
+      "remainingPercent": null,
+      "resetsAt": null,
+      "model": null,
+      "sharedQuotaId": null
+    },
+    {
+      "id": "secondary",
+      "label": "Secondary",
+      "period": "custom",
+      "durationSeconds": null,
+      "usedPercent": null,
+      "remainingPercent": null,
+      "resetsAt": null,
+      "model": null,
+      "sharedQuotaId": null
+    }
+  ],
+  "updatedAt": "2026-01-01T00:00:00Z",
+  "error": null
+}

@@ -1,0 +1,22 @@
+{
+  "provider": "codex",
+  "source": "cli",
+  "plan": null,
+  "account": null,
+  "status": "connected",
+  "windows": [
+    {
+      "id": "primary",
+      "label": "Primary",
+      "period": "session",
+      "durationSeconds": 18000,
+      "usedPercent": 42,
+      "remainingPercent": 58,
+      "resetsAt": "2026-01-01T05:00:00Z",
+      "model": null,
+      "sharedQuotaId": null
+    }
+  ],
+  "updatedAt": "2026-01-01T00:00:00Z",
+  "error": null
+}
