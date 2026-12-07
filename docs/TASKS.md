@@ -1,5 +1,13 @@
 # Backlog
 - [ ] T01 — Spike de coleta CLI e compatibilidade do tray XFCE. Aceite: matriz de campos reais/ausentes por fonte, comandos e versões documentados, prova de menu/clique/hover/ícone e limitações. Sem segredos em artefatos.
+  - [x] Registrar versões locais de Codex e Claude e indisponibilidade local de Gemini e CodexBar.
+  - [x] Conferir a sintaxe instalada de Codex e Claude e a documentação dos candidatos. A sintaxe do CodexBar ainda não foi validada em instalação local.
+  - [x] Testar a consulta real de limites do Codex e registrar somente os campos observados, sem valores privados.
+  - [x] Confirmar XFCE/X11 acessível e plugin `systray` presente no painel.
+  - [x] Documentar matriz, comandos, alternativas autorizadas e lacunas em [T01-SPIKE.md](T01-SPIKE.md).
+  - [ ] Testar criação e atualização do ícone, clique, hover, menu nativo e abertura de janela no XFCE.
+  - [ ] Validar coleta real de Claude e Gemini onde houver instalação e sessão elegível; registrar indisponibilidade com teste reproduzível caso não haja.
+  - [ ] Concluir recomendação de integração e fallback de interação com base nos testes pendentes.
 - [ ] T02 — Setup workspace Tauri/Rust/React/pnpm e lint/test (dep. T01). Aceite: build local e checks passam.
 - [ ] T03 — Contratos e fixtures sanitizadas (T01). Aceite: validação de campos opcionais e testes.
 - [ ] T04 — Adapter CodexBar ou alternativa autorizada por fonte (T02,T03). Aceite: resultados normalizados e falhas isoladas.
