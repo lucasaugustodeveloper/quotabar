@@ -72,6 +72,20 @@ print("rate_limits_response=present")
 print("top_level_fields=" + ",".join(sorted(payload)))
 limits = payload.get("rateLimits") or {}
 print("rate_limit_fields=" + ",".join(sorted(limits)))
+
+
+def timestamp_unit(value):
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return type(value).__name__
+    if 1_000_000_000 <= value < 100_000_000_000:
+        return "unix_seconds_candidate"
+    if 1_000_000_000_000 <= value < 100_000_000_000_000:
+        return "unix_milliseconds_candidate"
+    return "numeric_unknown_scale"
+
+
 for name in ("primary", "secondary"):
     window = limits.get(name) or {}
     print(f"{name}_fields=" + ",".join(sorted(window)))
+    if "resetsAt" in window:
+        print(f"{name}_resetsAt_unit={timestamp_unit(window['resetsAt'])}")

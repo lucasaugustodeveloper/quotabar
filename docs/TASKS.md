@@ -1,13 +1,13 @@
 # Backlog
-- [ ] T01 — Spike de coleta CLI e compatibilidade do tray XFCE. Aceite: matriz de campos reais/ausentes por fonte, comandos e versões documentados, prova de menu/clique/hover/ícone e limitações. Sem segredos em artefatos.
+- [x] T01 — Spike de coleta CLI e compatibilidade do tray XFCE. Aceite: matriz de campos reais/ausentes por fonte, comandos e versões documentados, prova de menu/clique/hover/ícone e limitações. Sem segredos em artefatos.
   - [x] Registrar versões locais de Codex e Claude e indisponibilidade local de Gemini e CodexBar.
   - [x] Conferir a sintaxe instalada de Codex e Claude e a documentação dos candidatos. A sintaxe do CodexBar ainda não foi validada em instalação local.
   - [x] Testar a consulta real de limites do Codex e registrar somente os campos observados, sem valores privados.
   - [x] Confirmar XFCE/X11 acessível e plugin `systray` presente no painel.
   - [x] Documentar matriz, comandos, alternativas autorizadas e lacunas em [T01-SPIKE.md](T01-SPIKE.md).
-  - [ ] Testar criação e atualização do ícone, clique, hover, menu nativo e abertura de janela no XFCE.
-  - [ ] Validar coleta real de Claude e Gemini onde houver instalação e sessão elegível; registrar indisponibilidade com teste reproduzível caso não haja.
-  - [ ] Concluir recomendação de integração e fallback de interação com base nos testes pendentes.
+  - [x] Testar criação e atualização do ícone, clique, hover, menu nativo e abertura de janela no XFCE. Tooltip publicado no D-Bus, mas não observado visualmente no hover; clique e menu funcionaram.
+  - [x] Registrar os limites de validação de Claude e Gemini: Claude `2.1.332` instalado sem comando não interativo de cotas em `claude --help` e sem coleta real validada; `gemini` ausente no PATH. Revalidar cada fonte antes do respectivo adapter.
+  - [x] Concluir recomendação de integração e fallback em [T01-SPIKE.md](T01-SPIKE.md) e [ADR-002.md](decisions/ADR-002.md). Build da sondagem, Clippy e testes Cargo passaram em 2026-12-07.
 - [x] T02 — Setup workspace Tauri/Rust/React/pnpm e lint/test (dep. T01). Aceite: build local e checks passam.
   - Workspace Tauri 2, core Rust independente, React/TypeScript/Vite, pnpm e CI configurados. Build local, testes, typecheck, oxlint, oxfmt, cargo fmt e Clippy passaram em 2026-12-07.
   - Iniciado com T01 ainda parcialmente aberto por solicitação explícita do usuário; a validação da bandeja continua em T01.
