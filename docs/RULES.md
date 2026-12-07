@@ -5,5 +5,5 @@
 - Nunca registrar segredos, armazenar senhas ou enviar credenciais para terceiros. Usar armazenamento seguro se necessário, respeitando permissões locais.
 - Validar respostas externas; subprocessos sem shell; IPC com capacidades mínimas; evitar comandos arbitrários e HTML remoto.
 - Testes com fixtures sanitizadas, mocks e relógio injetável. Cobrir falhas, resets, dados ausentes, cache e deduplicação.
-- TypeScript strict, Biome; Rust fmt/clippy; CI com testes. Commits pequenos e documentação atualizada.
+- TypeScript strict, oxlint, oxfmt; Rust fmt/clippy; CI com testes. Commits pequenos e documentação atualizada.
 - Não declarar integração funcional sem teste real autorizado. Não usar chamadas de geração para consultar cotas.
