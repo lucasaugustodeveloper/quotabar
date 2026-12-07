@@ -23,7 +23,10 @@
 - [x] T06 — Tray e menu/popup (T02,T01). Aceite: acesso aos dados no XFCE com fallback funcional.
   - [x] Ícone fornecido pelo usuário integrado ao app principal, com menu Abrir/Sair e clique esquerdo para abrir a janela. `cargo build`, `cargo clippy` e `cargo fmt` passaram; o item apareceu no registro `StatusNotifierWatcher` do XFCE em 2026-12-07.
   - Scheduler Codex conectado ao Tauri; comando IPC de leitura, resumo de cota no menu/tooltip e popup básico com janelas, estados e N/D. No XFCE/X11, clique esquerdo, menu Abrir, dados no popup e ocultação ao fechar foram validados em 2026-12-07. Janela vazia por falha GBM foi resolvida com mitigação condicional para NVIDIA. Testes Cargo e Vitest, typecheck, lint, build, Clippy e formatação passaram; detalhes em [ADR-005.md](decisions/ADR-005.md).
-- [ ] T07 — UI Rosé Pine, barras, modos, reset (T05,T06). Aceite: N/D, usado/restante, acessibilidade e contagem local.
+- [x] T07 — UI Rosé Pine, barras, modos, reset (T05,T06). Aceite: N/D, usado/restante, acessibilidade e contagem local.
+  - Tela de abertura ajustada ao layout de referência, com resumo, abas, filtros, cards e barras. O Codex usa apenas o snapshot real; Claude, Gemini e Web mostram indisponibilidade sem dados ilustrativos.
+  - Alternância usado/restante, estados N/D, rótulos acessíveis e contagem regressiva local a cada segundo implementados. Configurações e atualização manual permanecem na T08.
+  - Typecheck, lint, Vitest, build e formatação passaram em 2026-12-07. Renderização sem IPC conferida em Chrome local a 1032×936; o app Tauri foi aberto no XFCE para revisão, sem registro visual dos dados reais.
 - [ ] T08 — Configurações e atualização manual (T07). Aceite: preferências persistidas sem segredos.
 - [ ] T09 — Testes integrados e AppImage (T08). Aceite: smoke test XFCE e instruções reproduzíveis.
 - [ ] T10 — Investigar integrações web separadamente (T09). Aceite: fontes autorizadas, campos reais e compartilhamento documentado.
