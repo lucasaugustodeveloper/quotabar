@@ -16,6 +16,7 @@ use tauri_plugin_notification::NotificationExt;
 mod alerts;
 mod presentation;
 mod settings;
+mod tray_art;
 
 use settings::{Preferences, SettingsStore};
 
@@ -151,7 +152,10 @@ fn main() {
             let menu = Menu::with_items(app, &[&open, &summary, &quit])?;
 
             let tray = TrayIconBuilder::with_id("quotabar")
-                .icon(tauri::include_image!("icons/icon.png"))
+                .icon(
+                    tray_art::render(tray_art::TrayValues::default())
+                        .unwrap_or_else(|| tauri::include_image!("icons/icon.png")),
+                )
                 .tooltip("QuotaBar")
                 .menu(&menu)
                 .on_menu_event(|app, event| match event.id().as_ref() {
@@ -177,6 +181,7 @@ fn main() {
             tauri::async_runtime::spawn(async move {
                 let mut interval = tokio::time::interval(std::time::Duration::from_secs(3));
                 let mut alert_monitor = alerts::AlertMonitor::new();
+                let mut previous_values = tray_art::TrayValues::default();
                 loop {
                     interval.tick().await;
                     let preferences = summary_settings.get();
@@ -188,6 +193,15 @@ fn main() {
                     };
                     let _ = summary.set_text(&label);
                     let _ = tray.set_tooltip(Some(&format!("QuotaBar — {label}")));
+                    let values =
+                        tray_art::TrayValues::from_snapshot(&snapshot, preferences.codex_enabled);
+                    if values != previous_values {
+                        if let Some(icon) = tray_art::render(values) {
+                            if tray.set_icon(Some(icon)).is_ok() {
+                                previous_values = values;
+                            }
+                        }
+                    }
                     for alert in alert_monitor.observe(
                         &snapshot,
                         preferences.codex_enabled && preferences.notifications_enabled,
