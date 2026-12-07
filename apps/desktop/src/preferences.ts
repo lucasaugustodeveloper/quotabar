@@ -5,6 +5,8 @@ export type Preferences = {
   display: "used" | "remaining";
   compact: boolean;
   refreshMinutes: number;
+  notificationsEnabled: boolean;
+  theme: "moon" | "dawn";
 };
 
 export function parsePreferences(value: unknown): Preferences {
@@ -18,8 +20,14 @@ export function parsePreferences(value: unknown): Preferences {
     typeof data.compact !== "boolean" ||
     !Number.isInteger(data.refreshMinutes) ||
     (data.refreshMinutes as number) < 1 ||
-    (data.refreshMinutes as number) > 1440
+    (data.refreshMinutes as number) > 1440 ||
+    (data.notificationsEnabled !== undefined && typeof data.notificationsEnabled !== "boolean") ||
+    (data.theme !== undefined && data.theme !== "moon" && data.theme !== "dawn")
   )
     throw new Error("Configurações inválidas");
-  return data as Preferences;
+  return {
+    ...data,
+    notificationsEnabled: data.notificationsEnabled === true,
+    theme: data.theme === "dawn" ? "dawn" : "moon",
+  } as Preferences;
 }

@@ -5,4 +5,4 @@ Logo + percentual restante por provedor, se host permitir; modo detalhado sessã
 ## Popup
 Cabeçalho QuotaBar, configurações, abas CLI/Web/Geral, seletor usado/restante. Cards por provedor com logo, nome, plano opcional, status, barras por janela, percentual usado e restante, reset relativo e absoluto, fonte, atualização e botão atualizar. Cota compartilhada identificada sem duplicação. Tooltip resumido quando suportado. Janela compacta adaptada à área disponível, navegação por teclado, sem depender exclusivamente de cores.
 ## Estados
-Loading inicial, sucesso, parcial, indisponível, autenticação expirada, erro, cache antigo. Dados simulados somente em fixtures claramente marcadas. Temas Moon e Dawn posteriores.
+Loading inicial, sucesso, parcial, indisponível, autenticação expirada, erro, cache antigo. Dados simulados somente em fixtures claramente marcadas. Temas Moon e Dawn selecionáveis nas configurações; Moon é o padrão.

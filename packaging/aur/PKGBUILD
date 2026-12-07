@@ -1,0 +1,43 @@
+# Maintainer: QuotaBar contributors
+pkgname=quotabar-git
+pkgver=0.1.0.r14.g4c6d62f
+pkgrel=2
+pkgdesc='Local AI subscription quota monitor for the system tray'
+arch=('x86_64')
+url='https://github.com/lucasaugustodeveloper/quotabar'
+license=('MIT')
+depends=('gtk3' 'webkit2gtk-4.1' 'libayatana-appindicator')
+makedepends=('git' 'cargo' 'nodejs' 'pnpm' 'pkgconf')
+provides=('quotabar')
+conflicts=('quotabar')
+source=('quotabar::git+https://github.com/lucasaugustodeveloper/quotabar.git')
+sha256sums=('SKIP')
+
+pkgver() {
+  cd "$srcdir/quotabar"
+  printf '0.1.0.r%s.g%s' "$(git rev-list --count HEAD)" "$(git rev-parse --short=7 HEAD)"
+}
+
+build() {
+  cd "$srcdir/quotabar"
+  export CARGO_TARGET_DIR="$srcdir/cargo-target"
+  pnpm install --frozen-lockfile
+  pnpm --filter @quotabar/desktop build
+  # Serve the embedded frontend instead of the development devUrl.
+  cargo build --release --locked -p quotabar-desktop --features tauri/custom-protocol
+}
+
+check() {
+  cd "$srcdir/quotabar"
+  export CARGO_TARGET_DIR="$srcdir/cargo-target"
+  pnpm test
+  cargo test --workspace --locked --features tauri/custom-protocol
+}
+
+package() {
+  cd "$srcdir/quotabar"
+  install -Dm755 "$srcdir/cargo-target/release/quotabar-desktop" "$pkgdir/usr/bin/quotabar-desktop"
+  install -Dm644 apps/desktop/src-tauri/icons/icon.png "$pkgdir/usr/share/icons/hicolor/32x32/apps/quotabar.png"
+  install -Dm644 packaging/aur/quotabar.desktop "$pkgdir/usr/share/applications/quotabar.desktop"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

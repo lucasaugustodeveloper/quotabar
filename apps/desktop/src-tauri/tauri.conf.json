@@ -18,7 +18,18 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["appimage"],
-    "icon": ["icons/icon.png"]
+    "license": "MIT",
+    "licenseFile": "../../../LICENSE",
+    "shortDescription": "Monitor local de cotas de IA para a bandeja do sistema",
+    "longDescription": "QuotaBar mostra cotas de assinaturas de IA na bandeja e em um painel local. Nesta versão, apenas o Codex CLI possui coleta integrada.",
+    "targets": ["appimage", "deb"],
+    "icon": ["icons/icon.png"],
+    "linux": {
+      "deb": {
+        "files": {
+          "/usr/share/doc/quota-bar/copyright": "../../../LICENSE"
+        }
+      }
+    }
   }
 }

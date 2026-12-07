@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=QuotaBar
+Comment=Monitor local de cotas de IA
+Exec=quotabar-desktop
+Icon=quotabar
+Terminal=false
+Categories=Utility;

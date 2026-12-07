@@ -37,4 +37,9 @@
 - [ ] T10 — Investigar integrações web separadamente (T09). Aceite: fontes autorizadas, campos reais e compartilhamento documentado.
 - [ ] T11 — Implementar web viável (T10), sem bloquear CLI.
 - [ ] T12 — Notificações, autostart, temas; distribuição DEB/AUR e testes em outros desktops.
+  - [x] Alertas opcionais para travessia de 75/90/100% e renovação confirmada do Codex; botão de teste, sem alertas retroativos ou dados inventados. Testes de transição passaram.
+  - [x] Autostart opcional e temas Moon/Dawn. Preferências antigas continuam válidas; AppImage testado no XFCE/X11 com configuração isolada. Entrada de autostart criada, verificada e removida.
+  - [x] AppImage e DEB x86_64 gerados; conteúdo do DEB conferido. Receita `quotabar-git` validada por `makepkg --printsrcinfo`, origem verificada e fluxo completo `build/check/package` aprovado no Manjaro com cópia temporária da revisão T12. A primeira versão abria `localhost` por falta de `tauri/custom-protocol`; receita corrigida e pacote `pkgrel=2` extraído e validado visualmente no XFCE. Licença MIT confirmada; detalhes em [T12-DISTRIBUTION.md](T12-DISTRIBUTION.md) e [ADR-007.md](decisions/ADR-007.md).
+  - [ ] Validar DEB em distribuição Debian e receita AUR em Arch puro, inclusive dependências via pacman; publicar AUR quando a revisão estiver no remoto.
+  - [ ] Testar bandeja, notificações e autostart em GNOME, KDE e Cinnamon. Este host dispõe somente de XFCE.
 - [ ] T13 — Histórico SQLite, múltiplas contas, outros provedores, Windows/macOS.

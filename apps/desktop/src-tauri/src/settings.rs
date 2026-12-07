@@ -13,6 +13,10 @@ pub struct Preferences {
     pub display: Display,
     pub compact: bool,
     pub refresh_minutes: u16,
+    #[serde(default)]
+    pub notifications_enabled: bool,
+    #[serde(default)]
+    pub theme: Theme,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -20,6 +24,14 @@ pub struct Preferences {
 pub enum Display {
     Used,
     Remaining,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Theme {
+    #[default]
+    Moon,
+    Dawn,
 }
 
 impl Default for Preferences {
@@ -31,6 +43,8 @@ impl Default for Preferences {
             display: Display::Used,
             compact: false,
             refresh_minutes: 5,
+            notifications_enabled: false,
+            theme: Theme::Moon,
         }
     }
 }
@@ -143,5 +157,13 @@ mod tests {
             .is_err());
         assert_eq!(store.get(), changed);
         let _ = fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn old_preferences_load_with_t12_defaults() {
+        let old = r#"{"codexEnabled":true,"claudeEnabled":false,"geminiEnabled":false,"display":"used","compact":false,"refreshMinutes":5}"#;
+        let preferences: Preferences = serde_json::from_str(old).unwrap();
+        assert!(!preferences.notifications_enabled);
+        assert_eq!(preferences.theme, Theme::Moon);
     }
 }

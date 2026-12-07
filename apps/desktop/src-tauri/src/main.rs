@@ -10,7 +10,10 @@ use tauri::{
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
     Manager,
 };
+use tauri_plugin_autostart::ManagerExt;
+use tauri_plugin_notification::NotificationExt;
 
+mod alerts;
 mod presentation;
 mod settings;
 
@@ -69,16 +72,55 @@ async fn refresh_usage(
     Ok(scheduler.snapshot())
 }
 
+#[tauri::command]
+fn get_autostart(app: tauri::AppHandle) -> Result<bool, &'static str> {
+    app.autolaunch()
+        .is_enabled()
+        .map_err(|_| "Falha ao consultar início automático")
+}
+
+#[tauri::command]
+fn set_autostart(app: tauri::AppHandle, enabled: bool) -> Result<bool, &'static str> {
+    if enabled {
+        app.autolaunch()
+            .enable()
+            .map_err(|_| "Falha ao ativar início automático")?;
+    } else {
+        app.autolaunch()
+            .disable()
+            .map_err(|_| "Falha ao desativar início automático")?;
+    }
+    get_autostart(app)
+}
+
+#[tauri::command]
+fn test_notification(app: tauri::AppHandle) -> Result<(), &'static str> {
+    app.notification()
+        .builder()
+        .title("QuotaBar · teste")
+        .body("As notificações do QuotaBar estão disponíveis nesta sessão.")
+        .show()
+        .map_err(|_| "Falha ao enviar notificação")
+}
+
 fn main() {
     #[cfg(target_os = "linux")]
     configure_webkit_renderer();
 
     tauri::Builder::default()
+        .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_autostart::init(
+            tauri_plugin_autostart::MacosLauncher::LaunchAgent,
+            None,
+        ))
         .invoke_handler(tauri::generate_handler![
             get_usage_snapshot,
             get_preferences,
             save_preferences,
-            refresh_usage
+            refresh_usage,
+            get_autostart,
+            set_autostart,
+            test_notification
         ])
         .setup(|app| {
             let path = app.path().app_config_dir()?.join("preferences.json");
@@ -131,17 +173,32 @@ fn main() {
 
             let summary_scheduler = Arc::clone(&scheduler);
             let summary_settings = Arc::clone(&settings);
+            let notification_app = app.handle().clone();
             tauri::async_runtime::spawn(async move {
                 let mut interval = tokio::time::interval(std::time::Duration::from_secs(3));
+                let mut alert_monitor = alerts::AlertMonitor::new();
                 loop {
                     interval.tick().await;
-                    let label = if summary_settings.get().codex_enabled {
-                        presentation::tray_summary(&summary_scheduler.snapshot())
+                    let preferences = summary_settings.get();
+                    let snapshot = summary_scheduler.snapshot();
+                    let label = if preferences.codex_enabled {
+                        presentation::tray_summary(&snapshot)
                     } else {
                         "Codex: desabilitado".into()
                     };
                     let _ = summary.set_text(&label);
                     let _ = tray.set_tooltip(Some(&format!("QuotaBar — {label}")));
+                    for alert in alert_monitor.observe(
+                        &snapshot,
+                        preferences.codex_enabled && preferences.notifications_enabled,
+                    ) {
+                        let _ = notification_app
+                            .notification()
+                            .builder()
+                            .title(alert.title)
+                            .body(alert.body)
+                            .show();
+                    }
                 }
             });
 

@@ -70,6 +70,8 @@ function App() {
   const [saving, setSaving] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [autostart, setAutostart] = useState(false);
+  const [autostartBusy, setAutostartBusy] = useState(false);
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
     let active = true;
@@ -114,6 +116,28 @@ function App() {
       active = false;
     };
   }, []);
+  useEffect(() => {
+    if (!window.__TAURI__) return;
+    void window.__TAURI__.core
+      .invoke<boolean>("get_autostart")
+      .then(setAutostart)
+      .catch(() => {
+        setActionError("Não foi possível consultar o início automático.");
+      });
+  }, []);
+
+  async function changeAutostart(enabled: boolean) {
+    if (!window.__TAURI__) return;
+    setAutostartBusy(true);
+    setActionError(null);
+    try {
+      setAutostart(await window.__TAURI__.core.invoke<boolean>("set_autostart", { enabled }));
+    } catch {
+      setActionError("Não foi possível alterar o início automático.");
+    } finally {
+      setAutostartBusy(false);
+    }
+  }
 
   async function savePreferences(next: Preferences) {
     if (!window.__TAURI__) return;
@@ -165,7 +189,10 @@ function App() {
       (preferences === null || preferences[`${provider.id}Enabled`]),
   );
   return (
-    <main className={`app-shell${preferences?.compact ? " compact" : ""}`}>
+    <main
+      className={`app-shell${preferences?.compact ? " compact" : ""}`}
+      data-theme={preferences?.theme ?? "moon"}
+    >
       <header className="app-header">
         <div>
           <h1>QuotaBar</h1>
@@ -235,6 +262,48 @@ function App() {
               onChange={(event) => setDraft({ ...draft, compact: event.target.checked })}
             />{" "}
             Modo compacto
+          </label>
+          <label>
+            Tema
+            <select
+              value={draft.theme}
+              onChange={(event) =>
+                setDraft({ ...draft, theme: event.target.value as Preferences["theme"] })
+              }
+            >
+              <option value="moon">Rosé Pine Moon</option>
+              <option value="dawn">Rosé Pine Dawn</option>
+            </select>
+          </label>
+          <label>
+            <input
+              type="checkbox"
+              checked={draft.notificationsEnabled}
+              onChange={(event) =>
+                setDraft({ ...draft, notificationsEnabled: event.target.checked })
+              }
+            />{" "}
+            Alertas de uso e renovação do Codex
+          </label>
+          <button
+            className="test-notification"
+            type="button"
+            onClick={() => {
+              void window.__TAURI__?.core.invoke("test_notification").catch(() => {
+                setActionError("Não foi possível enviar uma notificação de teste.");
+              });
+            }}
+          >
+            Testar notificação
+          </button>
+          <label>
+            <input
+              type="checkbox"
+              checked={autostart}
+              disabled={autostartBusy}
+              onChange={(event) => void changeAutostart(event.target.checked)}
+            />{" "}
+            Iniciar com a sessão (aplica imediatamente)
           </label>
           <div className="settings-actions">
             <button type="button" onClick={() => setSettingsOpen(false)}>
