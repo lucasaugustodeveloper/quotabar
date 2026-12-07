@@ -17,7 +17,9 @@
   - Escopo Codex CLI: adapter Rust independente de Tauri usa `codex app-server` e `account/rateLimits/read`, sem shell, com prazo de 15 s, limite de saída e erros sem detalhes privados. Janelas primária/secundária são normalizadas sem presumir período; campos ausentes permanecem `None`.
   - Testes cobrem normalização, campos ausentes/inválidos, notificações, erro RPC, excesso de saída e executável ausente. Cargo test, Clippy, Vitest, typecheck, lint, formatação e build passaram em 2026-12-07.
   - Sondagem real sanitizada retornou estado conectado e duas janelas no host fora do sandbox. Dentro do sandbox, o subprocesso Codex falhou por sistema de arquivos somente leitura (erro 30); nenhuma integração de Claude ou Gemini foi implementada.
-- [ ] T05 — Scheduler/cache/backoff (T04). Aceite: atualização sem sobreposição, último sucesso e estado stale.
+- [x] T05 — Scheduler/cache/backoff (T04). Aceite: atualização sem sobreposição, último sucesso e estado stale.
+  - Core Rust com atualização automática e manual, relógio/coletor injetáveis, retry exponencial com jitter e cache do último sucesso separado da falha. Snapshot sinaliza `stale` após 5 minutos sem sucesso; detalhes em [ADR-004.md](decisions/ADR-004.md).
+  - Testes cobrem concorrência, cancelamento, intervalos, backoff, retenção do sucesso, stale e driver periódico. Cargo test, Clippy e cargo fmt passaram em 2026-12-07. Ligação ao app Tauri pertence à T06.
 - [ ] T06 — Tray e menu/popup (T02,T01). Aceite: acesso aos dados no XFCE com fallback funcional.
 - [ ] T07 — UI Rosé Pine, barras, modos, reset (T05,T06). Aceite: N/D, usado/restante, acessibilidade e contagem local.
 - [ ] T08 — Configurações e atualização manual (T07). Aceite: preferências persistidas sem segredos.
