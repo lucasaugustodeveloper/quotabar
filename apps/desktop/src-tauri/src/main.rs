@@ -151,12 +151,16 @@ fn main() {
             let quit = MenuItem::with_id(app, "quit", "Sair", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&open, &summary, &quit])?;
 
+            let decoder = png::Decoder::new(std::io::Cursor::new(include_bytes!("../icons/quotabar.png")));
+            let mut reader = decoder.read_info().expect("tray icon PNG should decode");
+            let mut rgba = vec![0; reader.output_buffer_size().expect("tray icon size should be valid")];
+            let info = reader.next_frame(&mut rgba).expect("tray icon frame should decode");
+            rgba.truncate(info.buffer_size());
+            let tray_image = tauri::image::Image::new_owned(rgba, info.width, info.height);
+
             let tray = TrayIconBuilder::with_id("quotabar")
-                .icon(
-                    tray_art::render(tray_art::TrayValues::default())
-                        .unwrap_or_else(|| tauri::include_image!("icons/icon.png")),
-                )
-                .tooltip("QuotaBar")
+                .icon(tray_image)
+                .tooltip("Codex: N/D")
                 .menu(&menu)
                 .on_menu_event(|app, event| match event.id().as_ref() {
                     "open" => show_window(app),
@@ -192,16 +196,7 @@ fn main() {
                         "Codex: desabilitado".into()
                     };
                     let _ = summary.set_text(&label);
-                    let _ = tray.set_tooltip(Some(&format!("QuotaBar — {label}")));
-                    let values =
-                        tray_art::TrayValues::from_snapshot(&snapshot, preferences.codex_enabled);
-                    if values != previous_values {
-                        if let Some(icon) = tray_art::render(values) {
-                            if tray.set_icon(Some(icon)).is_ok() {
-                                previous_values = values;
-                            }
-                        }
-                    }
+                    let _ = tray.set_tooltip(Some(&label));
                     for alert in alert_monitor.observe(
                         &snapshot,
                         preferences.codex_enabled && preferences.notifications_enabled,
